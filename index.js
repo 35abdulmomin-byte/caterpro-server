@@ -4,6 +4,7 @@ import cors from "cors";
 import { db } from "./lib/db.js";
 import { verifyToken } from "./middleware/auth.js";
 import categoryRoutes from "./routes/categories.js";
+import packageRoutes from "./routes/packages.js";
 
 const app = express();
 const port = process.env.PORT || 5000;
@@ -25,6 +26,7 @@ app.get("/api/me", verifyToken, (req, res) => {
 });
 
 app.use("/api/categories", categoryRoutes);
+app.use("/api/packages", packageRoutes);
 
 app.use((error, req, res, next) => {
   console.error(error);
