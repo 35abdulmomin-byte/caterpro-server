@@ -2,7 +2,8 @@ import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import { db } from "./lib/db.js";
-import { verifyToken, verifyRole } from "./middleware/auth.js";
+import { verifyToken } from "./middleware/auth.js";
+import categoryRoutes from "./routes/categories.js";
 
 const app = express();
 const port = process.env.PORT || 5000;
@@ -23,9 +24,7 @@ app.get("/api/me", verifyToken, (req, res) => {
   res.json({ success: true, user: req.user });
 });
 
-app.get("/api/admin/check", verifyToken, verifyRole("admin"), (req, res) => {
-  res.json({ success: true });
-});
+app.use("/api/categories", categoryRoutes);
 
 app.use((error, req, res, next) => {
   console.error(error);
