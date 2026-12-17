@@ -1,7 +1,8 @@
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
-import { MongoClient, ServerApiVersion } from "mongodb";
+import { db } from "./lib/db.js";
+import { verifyToken, verifyRole } from "./middleware/auth.js";
 
 const app = express();
 const port = process.env.PORT || 5000;
@@ -9,28 +10,26 @@ const port = process.env.PORT || 5000;
 app.use(cors({ origin: process.env.CLIENT_URL, credentials: true }));
 app.use(express.json());
 
-const client = new MongoClient(process.env.MONGODB_URI, {
-  serverApi: {
-    version: ServerApiVersion.v1,
-    strict: false,
-    deprecationErrors: true,
-  },
-});
-
-export const db = client.db(process.env.DB_NAME);
-
 app.get("/", (req, res) => {
   res.send("CaterPro server is running");
 });
 
 app.get("/health", async (req, res) => {
-  try {
-    await db.command({ ping: 1 });
-    res.json({ success: true, message: "MongoDB connected" });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ success: false, message: "Database connection failed" });
-  }
+  await db.command({ ping: 1 });
+  res.json({ success: true, message: "MongoDB connected" });
+});
+
+app.get("/api/me", verifyToken, (req, res) => {
+  res.json({ success: true, user: req.user });
+});
+
+app.get("/api/admin/check", verifyToken, verifyRole("admin"), (req, res) => {
+  res.json({ success: true });
+});
+
+app.use((error, req, res, next) => {
+  console.error(error);
+  res.status(500).json({ success: false, message: "Something went wrong" });
 });
 
 app.listen(port, () => {
