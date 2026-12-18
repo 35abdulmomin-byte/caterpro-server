@@ -71,4 +71,16 @@ router.patch("/users/:id/status", (req, res) => {
   return updateUser(req, res, { status });
 });
 
+router.patch("/packages/:id/visibility", async (req, res) => {
+  if (!ObjectId.isValid(req.params.id) || typeof req.body?.isVisible !== "boolean") {
+    return res.status(400).json({ success: false, message: "Invalid data" });
+  }
+  const result = await db.collection("packages").updateOne(
+    { _id: new ObjectId(req.params.id), isDeleted: false },
+    { $set: { isVisible: req.body.isVisible } }
+  );
+  if (!result.matchedCount) return res.status(404).json({ success: false, message: "Package not found" });
+  res.json({ success: true });
+});
+
 export default router;
