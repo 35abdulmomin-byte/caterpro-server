@@ -10,6 +10,7 @@ import paymentRoutes from "./routes/payments.js";
 import statsRoutes from "./routes/stats.js";
 import adminRoutes from "./routes/admin.js";
 import profileRoutes from "./routes/profile.js";
+import assistantRoutes from "./routes/assistant.js";
 
 const app = express();
 const port = process.env.PORT || 5000;
@@ -37,6 +38,7 @@ app.use("/api/payments", paymentRoutes);
 app.use("/api/stats", statsRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/profile", profileRoutes);
+app.use("/api/assistant", assistantRoutes);
 
 app.use((error, req, res, next) => {
   console.error(error);
