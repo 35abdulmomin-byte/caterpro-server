@@ -7,6 +7,15 @@ const router = Router();
 router.use(verifyToken, verifyRole("admin"));
 
 const users = db.collection("user");
+const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// booking ও transaction-এ manager-এর নাম যোগ করার pipeline
+const withManager = [
+  { $addFields: { managerOid: { $toObjectId: "$managerId" } } },
+  { $lookup: { from: "user", localField: "managerOid", foreignField: "_id", as: "manager" } },
+  { $addFields: { managerName: { $ifNull: [{ $first: "$manager.businessName" }, { $first: "$manager.name" }] } } },
+  { $project: { manager: 0, managerOid: 0 } },
+];
 
 router.get("/users", async (req, res) => {
   const role = req.query.role === "manager" ? "manager" : "customer";
@@ -14,7 +23,7 @@ router.get("/users", async (req, res) => {
   const filter = { role };
 
   if (search) {
-    const regex = { $regex: search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" };
+    const regex = { $regex: escapeRegex(search), $options: "i" };
     filter.$or = [{ name: regex }, { email: regex }];
   }
 
@@ -81,6 +90,62 @@ router.patch("/packages/:id/visibility", async (req, res) => {
   );
   if (!result.matchedCount) return res.status(404).json({ success: false, message: "Package not found" });
   res.json({ success: true });
+});
+
+router.get("/bookings", async (req, res) => {
+  const { search, manager, eventDate, paymentStatus, bookingStatus } = req.query;
+  const filter = {};
+
+  if (search) filter.customerName = { $regex: escapeRegex(String(search).trim()), $options: "i" };
+  if (manager) filter.managerId = String(manager);
+  if (eventDate) filter.eventDate = String(eventDate);
+  if (bookingStatus) filter.bookingStatus = String(bookingStatus);
+  if (paymentStatus === "awaiting") {
+    filter.bookingStatus = "completed";
+    filter.paymentStatus = { $ne: "paid" };
+  } else if (paymentStatus) {
+    filter.paymentStatus = String(paymentStatus);
+  }
+
+  const data = await db.collection("bookings").aggregate([
+    { $match: filter },
+    { $sort: { createdAt: -1 } },
+    ...withManager,
+  ]).toArray();
+  res.json({ success: true, data });
+});
+
+// সন্দেহজনক বা সমস্যাযুক্ত booking বাতিল (completed ও paid বাদে)
+router.patch("/bookings/:id/cancel", async (req, res) => {
+  if (!ObjectId.isValid(req.params.id)) {
+    return res.status(400).json({ success: false, message: "Invalid id" });
+  }
+  const result = await db.collection("bookings").updateOne(
+    { _id: new ObjectId(req.params.id), bookingStatus: { $in: ["pending", "confirmed", "preparation", "in_progress"] } },
+    { $set: { bookingStatus: "cancelled", updatedAt: new Date() } }
+  );
+  if (!result.modifiedCount) {
+    return res.status(409).json({ success: false, message: "This booking cannot be cancelled" });
+  }
+  res.json({ success: true });
+});
+
+router.get("/transactions", async (req, res) => {
+  const status = String(req.query.status || "");
+  const filter = status ? { status } : {};
+
+  const [data, revenue] = await Promise.all([
+    db.collection("transactions").aggregate([
+      { $match: filter },
+      { $sort: { createdAt: -1 } },
+      ...withManager,
+    ]).toArray(),
+    db.collection("transactions").aggregate([
+      { $match: { status: "paid" } },
+      { $group: { _id: null, amount: { $sum: "$amount" } } },
+    ]).toArray(),
+  ]);
+  res.json({ success: true, data, totalRevenue: revenue[0]?.amount ?? 0 });
 });
 
 export default router;
