@@ -9,6 +9,7 @@ import bookingRoutes from "./routes/bookings.js";
 import paymentRoutes from "./routes/payments.js";
 import statsRoutes from "./routes/stats.js";
 import adminRoutes from "./routes/admin.js";
+import profileRoutes from "./routes/profile.js";
 
 const app = express();
 const port = process.env.PORT || 5000;
@@ -35,6 +36,7 @@ app.use("/api/bookings", bookingRoutes);
 app.use("/api/payments", paymentRoutes);
 app.use("/api/stats", statsRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/profile", profileRoutes);
 
 app.use((error, req, res, next) => {
   console.error(error);
