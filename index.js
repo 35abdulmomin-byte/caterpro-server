@@ -12,6 +12,7 @@ import adminRoutes from "./routes/admin.js";
 import profileRoutes from "./routes/profile.js";
 import assistantRoutes from "./routes/assistant.js";
 import reviewRoutes from "./routes/reviews.js";
+import contactRoutes from "./routes/contact.js";
 
 const app = express();
 const port = process.env.PORT || 5000;
@@ -41,6 +42,7 @@ app.use("/api/admin", adminRoutes);
 app.use("/api/profile", profileRoutes);
 app.use("/api/assistant", assistantRoutes);
 app.use("/api/reviews", reviewRoutes);
+app.use("/api/contact", contactRoutes);
 
 app.use((error, req, res, next) => {
   console.error(error);
