@@ -17,6 +17,7 @@ import contactRoutes from "./routes/contact.js";
 const app = express();
 const port = process.env.PORT || 5000;
 
+app.set("trust proxy", 1);
 app.use(cors({ origin: process.env.CLIENT_URL, credentials: true }));
 app.use(express.json());
 
@@ -43,6 +44,10 @@ app.use("/api/profile", profileRoutes);
 app.use("/api/assistant", assistantRoutes);
 app.use("/api/reviews", reviewRoutes);
 app.use("/api/contact", contactRoutes);
+
+app.use((req, res) => {
+  res.status(404).json({ success: false, message: "Route not found" });
+});
 
 app.use((error, req, res, next) => {
   console.error(error);
